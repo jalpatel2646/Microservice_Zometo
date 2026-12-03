@@ -11,6 +11,8 @@ export default function RiderView() {
   const [toggling, setToggling] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [pendingRequests, setPendingRequests] = useState([]);
+const [activeDeliveries, setActiveDeliveries] = useState([]);
 
   const [form, setForm] = useState({
     name: "",
@@ -39,6 +41,48 @@ export default function RiderView() {
   useEffect(() => {
     loadProfile();
   }, [riderToken]);
+
+  const loadRequests = async () => {
+    if (!riderToken) return;
+    try {
+      const data = await ridersApi.getRequests(riderToken);
+      setPendingRequests(data.pending || []);
+      setActiveDeliveries(data.myActive || []);
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
+
+  useEffect(() => {
+    if (!riderToken) return;
+    loadRequests();
+    const timer = setInterval(loadRequests, 5000);
+    return () => clearInterval(timer);
+  }, [riderToken, profile?.isOnline]);
+
+  const handleAccept = async (id) => {
+    setError("");
+    setMessage("");
+    try {
+      const res = await ridersApi.acceptRequest(id, riderToken);
+      setMessage(res.message);
+      await loadRequests();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeliver = async (id) => {
+    setError("");
+    setMessage("");
+    try {
+      const res = await ridersApi.deliverRequest(id, riderToken);
+      setMessage(res.message);
+      await loadRequests();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -289,6 +333,88 @@ export default function RiderView() {
             </button>
           </div>
         </div>
+      )}
+
+      {profile && (
+        <>
+          <section className="panel stack">
+            <div className="rider-top">
+              <div>
+                <h2>Incoming Delivery Requests</h2>
+                <p className="muted small">
+                  {profile.isOnline
+                    ? "New orders appear automatically every 5 seconds."
+                    : "Go online to receive incoming delivery requests."}
+                </p>
+              </div>
+            </div>
+
+            {pendingRequests.length === 0 ? (
+              <div className="empty-state">
+                {profile.isOnline
+                  ? "No pending delivery requests right now."
+                  : "You are offline."}
+              </div>
+            ) : (
+              <div className="stack">
+                {pendingRequests.map((req) => (
+                  <div key={req._id} className="panel">
+                    <div className="rider-top">
+                      <div>
+                        <strong>Order #{req.orderId}</strong>
+                        <p className="muted small">
+                          Deliver to: {req.deliveryAddress}
+                        </p>
+                        <p className="muted small">
+                          Items: {req.items?.length || 0} • Total: ₹{req.totalAmount}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn primary"
+                        onClick={() => handleAccept(req._id)}
+                      >
+                        Accept
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="panel stack">
+            <h2>My Active Deliveries</h2>
+            {activeDeliveries.length === 0 ? (
+              <div className="empty-state">No active deliveries.</div>
+            ) : (
+              <div className="stack">
+                {activeDeliveries.map((req) => (
+                  <div key={req._id} className="panel">
+                    <div className="rider-top">
+                      <div>
+                        <strong>Order #{req.orderId}</strong>
+                        <p className="muted small">
+                          Deliver to: {req.deliveryAddress}
+                        </p>
+                        <p className="muted small">
+                          Total: ₹{req.totalAmount}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn outline"
+                        onClick={() => handleDeliver(req._id)}
+                      >
+                        Mark Delivered
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

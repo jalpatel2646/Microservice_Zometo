@@ -1,6 +1,4 @@
-
 const express = require("express");
-const Rider = require("../models/Rider");
 const router = express.Router();
 const auth = require("../middleware/auth");
 
@@ -8,18 +6,20 @@ const {
   registerRider,
   loginRider,
   getProfile,
-  toggleOnline
+  toggleOnline,
+  getDeliveryRequests,
+  acceptDeliveryRequest,
+  completeDeliveryRequest,
 } = require("../controllers/riderController");
 
-// Register
 router.post("/register", registerRider);
-
-// Login
 router.post("/login", loginRider);
 
-// Protected routes
 router.get("/profile", auth, getProfile);
-
 router.patch("/online", auth, toggleOnline);
+
+router.get("/requests", auth, getDeliveryRequests);
+router.post("/requests/:id/accept", auth, acceptDeliveryRequest);
+router.post("/requests/:id/deliver", auth, completeDeliveryRequest);
 
 module.exports = router;

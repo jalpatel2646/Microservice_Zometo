@@ -76,9 +76,11 @@ const startServer =
 
       await connectDB();
 
-      await connectRabbitMQ();
+      const rabbitReady = await connectRabbitMQ();
 
-      startConsumer();
+      if (rabbitReady) {
+        startConsumer();
+      }
 
 
       app.listen(

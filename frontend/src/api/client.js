@@ -66,4 +66,9 @@ export const ridersApi = {
       body: { isOnline },
       token,
     }),
+  getRequests: (token) => request("/api/riders/requests", { token }),
+  acceptRequest: (id, token) =>
+    request(`/api/riders/requests/${id}/accept`, { method: "POST", token }),
+  deliverRequest: (id, token) =>
+    request(`/api/riders/requests/${id}/deliver`, { method: "POST", token }),
 };
